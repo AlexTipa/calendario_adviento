@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>24 Días Contigo, Mor</title>
+    <!-- =========================================================================
+         1. LIBRERÍAS EXTERNAS Y FUENTES
+         ========================================================================= -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        roseBlush: {
+                            50: '#FFF9FA',
+                            100: '#FFF0F3',
+                            200: '#FDE2E8',
+                            300: '#F8C4D1',
+                            400: '#EF9AB0',
+                            500: '#DF6D8B',
+                            600: '#C44D6D',
+                            800: '#6B273A',
+                            900: '#4A1826',
+                        },
+                        champagne: {
+                            100: '#FBF6EA',
+                            300: '#EBD7A7',
+                            500: '#C9A34E',
+                            600: '#A68132',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- =========================================================================
+         2. ESTILOS VISUALES PERSONALIZADOS
+         ========================================================================= -->
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        body {
+            background: linear-gradient(160deg, #FFFFFF 0%, #FFF3F6 45%, #FDE5EC 100%);
+            color: #4A1826;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        #snow-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .day-tile {
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+        .day-tile:hover {
+            transform: translateY(-2px);
+        }
+        .day-tile:active {
+            transform: scale(0.96);
+        }
+        .letter-paper {
+            background-color: #FFFDFD;
+            background-image: radial-gradient(#F8C4D1 0.55px, transparent 0.55px);
+            background-size: 18px 18px;
+        }
+        @keyframes sheetIn {
+            from { opacity: 0; transform: translateY(28px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-sheet {
+            animation: sheetIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #F8C4D1;
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-roseBlush-200 selection:text-roseBlush-900">
+
+    <!-- =========================================================================
+         3. FONDO DE PARTÍCULAS Y NOTIFICACIÓN FLOTANTE
+         ========================================================================= -->
+    <canvas id="snow-canvas"></canvas>
+
+    <div id="toast-box" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-4 w-[90%] max-w-sm">
+        <div class="glass-panel border border-roseBlush-300 shadow-xl rounded-2xl px-4 py-3 flex items-center gap-3 text-roseBlush-900">
+            <span id="toast-icon" class="w-5 h-5 text-roseBlush-500 shrink-0"></span>
+            <p id="toast-msg" class="text-xs sm:text-sm font-medium"></p>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         4. ESTRUCTURA PRINCIPAL DE LA PÁGINA
+         ========================================================================= -->
+    <div class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 pt-7 pb-14">
+        
+        <!-- 4.1 Encabezado elegante con adornos navideños sutiles -->
+        <header class="text-center mb-8">
+            <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full glass-panel border border-champagne-300 shadow-sm mb-3">
+                <svg class="w-3.5 h-3.5 text-champagne-500" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"/></svg>
+                <span id="status-pill" class="text-[11px] font-semibold uppercase tracking-widest text-roseBlush-800">Calendario de Adviento</span>
+                <svg class="w-3.5 h-3.5 text-champagne-500" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"/></svg>
+            </div>
+
+            <h1 class="font-serif text-4xl sm:text-5xl font-bold text-roseBlush-900 tracking-tight">
+                24 Días Contigo, <span class="italic text-roseBlush-500">Mor</span>
+            </h1>
+            <p class="text-xs sm:text-sm text-roseBlush-800/80 max-w-md mx-auto mt-2.5 leading-relaxed">
+                Cada casilla guarda un recuerdo nuestro, algo que me encanta de ti o un juego rápido pensado para ti.
+            </p>
+
+            <!-- Contadores y Filtros -->
+            <div class="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+                <div class="glass-panel border border-roseBlush-200 rounded-full px-4 py-1.5 text-xs font-semibold text-roseBlush-800 shadow-sm flex items-center gap-2.5">
+                    <span id="counter-opened">0 de 24 abiertos</span>
+                    <span class="text-roseBlush-300">|</span>
+                    <span id="counter-favs" class="text-roseBlush-500">0 favoritos</span>
+                </div>
+
+                <div class="inline-flex glass-panel border border-roseBlush-200 rounded-full p-1 shadow-sm">
+                    <button type="button" id="btn-filter-all" class="px-4 py-1 rounded-full text-xs font-semibold bg-roseBlush-500 text-white shadow-sm transition-all">
+                        Todos
+                    </button>
+                    <button type="button" id="btn-filter-fav" class="px-4 py-1 rounded-full text-xs font-semibold text-roseBlush-800/75 hover:text-roseBlush-900 transition-all">
+                        Favoritos
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 4.2 Cuadrícula de los 24 días -->
+        <main>
+            <div id="calendar-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3.5 sm:gap-4">
+                <!-- Tarjetas generadas dinámicamente -->
+            </div>
+
+            <div id="empty-favorites" class="hidden text-center py-14 px-5 glass-panel rounded-3xl border border-roseBlush-200 max-w-md mx-auto mt-4">
+                <div class="w-10 h-10 mx-auto mb-3 text-roseBlush-400">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                </div>
+                <p class="font-serif text-xl font-bold text-roseBlush-900">Aún no tienes cartas favoritas</p>
+                <p class="text-xs text-roseBlush-800/75 mt-1.5">Toca el corazón en la esquina superior de cualquier nota para guardarla aquí.</p>
+            </div>
+        </main>
+
+        <!-- 4.3 Pie de Página con dedicatoria -->
+        <footer class="mt-14 pt-6 border-t border-roseBlush-200/80 flex items-center justify-center text-xs text-roseBlush-800/75">
+            <p class="flex items-center gap-1.5">
+                <span>Hecho con todo mi cariño para ti, Mor</span>
+                <svg class="w-3.5 h-3.5 text-roseBlush-500" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                <span class="font-serif italic text-sm font-semibold text-roseBlush-600">— Tu niño</span>
+            </p>
+        </footer>
+    </div>
+
+    <!-- =========================================================================
+         5. MODALES (VENTANA DE NOTAS/JUEGOS Y AVISO DE BLOQUEO)
+         ========================================================================= -->
+    <!-- 5.1 Modal estilo carta editorial y contenedor de minijuegos -->
+    <div id="modal-day" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center p-0 sm:p-5 bg-roseBlush-900/45 backdrop-blur-sm" role="dialog" aria-modal="true">
+        <div class="animate-sheet letter-paper w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl border-2 border-roseBlush-200 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            
+            <!-- Marco superior decorativo de la carta -->
+            <div class="px-5 pt-5 pb-3.5 border-b border-roseBlush-200/80 bg-gradient-to-r from-roseBlush-100/90 via-white to-champagne-100/60 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div id="modal-icon-box" class="w-9 h-9 rounded-full bg-white border border-champagne-300 text-roseBlush-500 flex items-center justify-center shadow-sm">
+                    </div>
+                    <div>
+                        <span id="modal-date-tag" class="block text-[11px] font-bold uppercase tracking-widest text-roseBlush-600">
+                            1 de Diciembre
+                        </span>
+                        <span id="modal-subtitle-tag" class="text-xs text-roseBlush-800/70 font-medium">
+                            Detalle del día
+                        </span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" id="btn-modal-fav" aria-label="Guardar favorito" class="w-9 h-9 rounded-full bg-white border border-roseBlush-200 flex items-center justify-center text-roseBlush-400 hover:text-roseBlush-500 shadow-sm transition-colors">
+                        <span id="modal-fav-svg" class="w-4 h-4"></span>
+                    </button>
+                    <button type="button" id="btn-modal-close" aria-label="Cerrar" class="w-9 h-9 rounded-full bg-roseBlush-100 text-roseBlush-900 hover:bg-roseBlush-200 flex items-center justify-center transition-colors">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Cuerpo desplazable del modal (faltaba este cierre/apertura limpio) -->
+            <div class="p-5 sm:p-6 overflow-y-auto custom-scroll flex-1">
+                <h2 id="modal-heading" class="font-serif text-2xl sm:text-3xl font-bold text-roseBlush-900 leading-tight mb-4">
+                    Título del día
+                </h2>
+
+                <!-- Bloque de Minijuegos (se muestra antes de la carta en días con juego) -->
+                <div id="modal-game-area" class="hidden mb-4"></div>
+
+                <!-- Bloque de la Carta -->
+                <div id="modal-letter-area">
+                    <!-- Marco estilo Polaroid opcional para fotos -->
+                    <div id="modal-photo-frame" class="hidden mb-5">
+                        <div id="modal-photo-card" class="bg-white p-2.5 pb-6 rounded-2xl border border-roseBlush-200 shadow-md max-w-[240px] mx-auto transform -rotate-1 transition-all duration-300">
+                            <div id="modal-photo-wrapper" class="w-full overflow-hidden rounded-xl bg-roseBlush-50">
+                                <img id="modal-photo-img" src="" alt="Recuerdo nuestro" class="w-full h-auto max-h-[280px] object-contain mx-auto block" onerror="this.onerror=null;this.src='https://placehold.co/400x500/FFF0F3/C44D6D?text=Foto+de+nosotros';">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="modal-paragraphs" class="space-y-4 text-roseBlush-900/90 text-sm sm:text-[15px] leading-relaxed">
+                    </div>
+
+                    <!-- Firma al pie de la carta -->
+                    <div class="mt-7 pt-4 border-t border-roseBlush-200/80 flex items-center justify-between">
+                        <div class="flex items-center gap-1.5 text-champagne-600">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                            <span class="text-xs font-medium text-roseBlush-800/70">Para ti, Mor</span>
+                        </div>
+                        <span class="font-serif italic text-xl font-bold text-roseBlush-600">Tu niño</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5.2 Modal de aviso cuando un día aún está bloqueado -->
+    <div id="modal-locked" class="fixed inset-0 z-50 hidden items-center justify-center p-5 bg-roseBlush-900/45 backdrop-blur-sm" role="dialog" aria-modal="true">
+        <div class="animate-sheet bg-white w-full max-w-sm rounded-3xl border-2 border-roseBlush-200 p-6 text-center shadow-2xl">
+            <div class="w-12 h-12 rounded-full bg-roseBlush-100 border border-roseBlush-200 text-roseBlush-500 mx-auto mb-3.5 flex items-center justify-center">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h3 class="font-serif text-2xl font-bold text-roseBlush-900">Todavía no toca abrir esta</h3>
+            <p id="locked-message" class="text-xs sm:text-sm text-roseBlush-800/80 mt-2 leading-relaxed">
+                Aún no llegamos a este día de diciembre, Mor. Ten paciencia, mi amor.
+            </p>
+            <button type="button" id="btn-locked-close" class="mt-5 w-full py-2.5 px-4 rounded-xl bg-roseBlush-500 text-white text-xs sm:text-sm font-semibold shadow-sm hover:bg-roseBlush-600 transition-colors">
+                Está bien, esperaré
+            </button>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         6. LÓGICA DE PROGRAMACIÓN (JAVASCRIPT)
+         ========================================================================= -->
+    <script>
+        /**
+         * SECCIÓN 6.1: ICONOS VECTORIALES SVG (SIN EMOJIS)
+         */
+        const SVG_ICONS = {
+            heart: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`,
+            heartOutline: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`,
+            lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+            envelope: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>`,
+            utensils: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>`,
+            waves: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>`,
+            eye: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
+            billiard: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg>`,
+            mic: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>`,
+            compass: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>`,
+            music: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+            smile: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>`,
+            shell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21c-4.5 0-8-3.2-8-7.5C4 8.5 8 4 12 4s8 4.5 8 9.5c0 4.3-3.5 7.5-8 7.5z"/><path d="M12 4v17"/><path d="M8.5 5.5L11 20.5"/><path d="M15.5 5.5L13 20.5"/></svg>`,
+            film: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>`,
+            home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
+            gamepad: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="11" r="1"/><circle cx="17" cy="13" r="1"/></svg>`,
+            car: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/><circle cx="6.5" cy="16.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>`,
+            gift: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>`,
+            camera: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`,
+            sparkle: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z"/></svg>`,
+            snowflake: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"/></svg>`,
+            tree: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 5 11 9 11 4 18 20 18 15 11 19 11 12 2"/><line x1="12" y1="18" x2="12" y2="22"/></svg>`
+        };
+
+        /**
+         * SECCIÓN 6.2: LOS 24 DÍAS PERSONALIZADOS PARA BRENDA (MOR)
+         * NOTA PARA FOTOS: Sube tus fotos a la carpeta `fotos/` en GitHub con los nombres
+         * `dia1.jpg`, `dia2.jpg` ... hasta `dia24.jpg` (o cambia la ruta aquí si usas otro nombre).
+         */
+        const adventDays = [
+            {
+                day: 1,
+                icon: "envelope",
+                label: "Bienvenida",
+                category: "Inicio de diciembre",
+                special: true,
+                photo: "fotos/dia1.jpg",
+                photoCaption: "Empezando diciembre contigo, Mor",
+                title: "Arrancamos diciembre, Mor",
+                paragraphs: [
+                    "Hola mor, hoy empieza diciembre y quise hacerte este calendario para que tengas un detallito mío cada día hasta Nochebuena. Lo armé pensando en nosotros y en todo lo que hemos vivido estos meses.",
+                    "Vas a encontrar algunos recuerdos nuestros, cositas que me encantan de ti y también varios juegos rápidos para que te entretengas un ratito (en esos días tienes que ganar para leer la nota).",
+                    "Solo se puede abrir una casilla por día, así que no hagas trampa. Ojalá te guste mucho, mi amor."
+                ]
+            },
+            {
+                day: 2,
+                icon: "utensils",
+                label: "Antojo",
+                category: "Nuestro clásico",
+                special: false,
+                photo: "fotos/dia2.jpg",
+                photoCaption: "Nuestro plan infalible de comida",
+                title: "Nuestro plan infalible: tacos al pastor",
+                paragraphs: [
+                    "Si algo tenemos bien dominado tú y yo es ir a comer jajaja. Podemos pensar mil opciones, pero al final siempre terminamos cayendo en unos buenos tacos al pastor.",
+                    "La verdad es que contigo cualquier salida a comer se disfruta al cien. Ya nos toca ir por otra orden pronto, mi niña."
+                ]
+            },
+            {
+                day: 3,
+                icon: "waves",
+                label: "Juego",
+                category: "Memorama de Nosotros",
+                gameType: "memory",
+                special: false,
+                photo: "fotos/dia3.jpg",
+                photoCaption: "Donde empezó todo",
+                title: "Aquel plan al balneario",
+                paragraphs: [
+                    "¡Bien jugado, mor! A veces me pongo a pensar en cómo se armó todo para conocernos. Si no hubiera sido por el plan de los chamacos y por Jovani que me invitó a ir a ese balneario, quién sabe si nos hubiésemos conocido alguna vez.",
+                    "Qué buena decisión fue haber ido ese día. Ahí empezó algo que hoy me tiene bien contento contigo."
+                ]
+            },
+            {
+                day: 4,
+                icon: "eye",
+                label: "Tus ojos",
+                category: "Lo que me gusta de ti",
+                special: false,
+                photo: "fotos/dia4.jpg",
+                photoCaption: "Esos ojitos que me encantan",
+                title: "Te lo he dicho mil veces, pero ahí va otra",
+                paragraphs: [
+                    "Ya sé que siempre te lo digo, pero es que de verdad tus ojos me encantan demasiado. Cuando me miras de frente me desarmas por completo.",
+                    "No importa cuántas veces te lo repita, cada vez que te veo me siguen gustando igual o más que al principio, mi amor."
+                ]
+            },
+            {
+                day: 5,
+                icon: "billiard",
+                label: "Noches",
+                category: "Nuestras llamadas",
+                special: false,
+                photo: "fotos/dia5.jpeg",
+                photoCaption: "Nuestras noches de llamada",
+                title: "Billar y golf antes de dormir",
+                paragraphs: [
+                    "De mis ratos favoritos del día son nuestras llamadas en la noche. Me da un buen de risa cómo nos ponemos a jugar billar y golf en línea, y cómo te pones toda competitiva cuando vas perdiendo y no quieres aceptar la derrota jajaja.",
+                    "Luego poquito a poco te empieza a ganar el sueño hasta que te quedas dormida en la llamada. Se me hace súper tierno acompañarte hasta que descansas, mi niña."
+                ]
+            },
+            {
+                day: 6,
+                icon: "mic",
+                label: "Tu voz",
+                category: "Detalle tuyo",
+                special: false,
+                photo: "fotos/dia6.jpg",
+                photoCaption: "Platicando contigo",
+                title: "Tu acentito yucateco sin querer",
+                paragraphs: [
+                    "Hay algo tuyo que me da demasiada gracia y ternura: cuando estás bien metida platicando y sin darte cuenta te sale un acentito como yucateco.",
+                    "No sé si te das cuenta cuando lo haces, pero a mí me encanta escucharte hablar así, mor."
+                ]
+            },
+            {
+                day: 7,
+                icon: "compass",
+                label: "Juego",
+                category: "Sopa de Letras",
+                gameType: "wordsearch",
+                special: false,
+                photo: "fotos/dia7.jpg",
+                photoCaption: "Parada obligatoria rumbo a Julián",
+                title: "Nuestra parada fotográfica rumbo a Julián",
+                paragraphs: [
+                    "¡La armaste toda, mor! Me acordé mucho de ese día que íbamos rumbo a Julián a hacer un mandado y en plena carretera nos íbamos parando a cada rato nada más para tomarnos fotos.",
+                    "Contigo hasta un mandado cualquiera se vuelve un buen plan y nos la pasamos riendo todo el camino."
+                ]
+            },
+            {
+                day: 8,
+                icon: "music",
+                label: "En el carro",
+                category: "Recuerdo nuestro",
+                special: false,
+                photo: "fotos/dia8.jpg",
+                photoCaption: "Cantando juntos en el carro",
+                title: "Nuestros conciertos en el carro",
+                paragraphs: [
+                    "Me encanta cuando vamos en el carro escuchando música y cantando las canciones juntos. No importa qué tan largo o corto sea el trayecto, ir contigo cantando hace que el camino se pase volando.",
+                    "Son de esos momentos sencillos que más disfruto contigo, mi amor."
+                ]
+            },
+            {
+                day: 9,
+                icon: "smile",
+                label: "Ternura",
+                category: "Detalle tuyo",
+                special: false,
+                photo: "fotos/dia9.jpg",
+                photoCaption: "Tu carita preciosa",
+                title: "Cuando haces puchero",
+                paragraphs: [
+                    "En serio que cuando haces puchero con tu carita te ves demasiado tierna, mor. A veces intento ponerme serio o aguantarme la risa, pero es imposible porque me ganas luego luego.",
+                    "Tienes una forma de expresarte que me encanta."
+                ]
+            },
+            {
+                day: 10,
+                icon: "shell",
+                label: "Juego",
+                category: "Atrapa las Conchitas",
+                gameType: "shells",
+                special: false,
+                photo: "fotos/dia10.jpg",
+                photoCaption: "Juntando conchitas (y quemados del sol)",
+                title: "Caminando toda la playa (y quemados del sol)",
+                paragraphs: [
+                    "¡Qué buen recuerdo ese viaje a la playa, mi niña! Nadamos un buen rato, nos tomamos mil fotos y caminamos casi toda la playa buscando conchitas del mar.",
+                    "Terminamos todos quemados del sol jajaja, pero valió totalmente la pena por lo bien que nos la pasamos juntos."
+                ]
+            },
+            {
+                day: 11,
+                icon: "heartOutline",
+                label: "En tu cuarto",
+                category: "Anécdota",
+                special: false,
+                photo: "fotos/dia11.jpg",
+                photoCaption: "Puros momentos de risa contigo",
+                title: "Nuestros momentos de peligro en tu cuarto jajaja",
+                paragraphs: [
+                    "Hoy me acordé de las veces que estamos bien a gusto y muy cariñosos en tu cuarto (mua, mua), y de repente entra tu mamá o tu tía y nos cachan jajaja.",
+                    "Entre la pena del momento y la risa después, siempre terminan siendo anécdotas bien graciosas de nosotros."
+                ]
+            },
+            {
+                day: 12,
+                icon: "heart",
+                label: "6 Meses",
+                category: "Aniversario • Carta especial",
+                special: true,
+                photo: "fotos/dia12.jpg",
+                photoCaption: "6 meses contigo, Mor",
+                title: "Felices 6 meses juntos, Mor",
+                paragraphs: [
+                    "Hoy es 12 de diciembre y cumplimos 6 meses desde aquel día que decidimos formalizar lo nuestro. Medio año suena rápido, pero cuando me acuerdo de todo lo que hemos hecho (desde el balneario con los chamacos, la playa, las idas a comer algo, los viajes que hemos hecho juntos y nuestras partidas de billar en la noche), me doy cuenta de lo mucho que te quiero.",
+                    "Quería aprovechar hoy para decirte lo especial que eres para mí y por qué te amo tanto: por tus ojos hermosos (sabes que me encantan demasiado mi amor), por lo graciosa que eres, por el amor que me das, por tu carita preciosa y porque cuando estoy contigo me siento seguro, tranquilo y completamente yo.",
+                    "Amo cada parte de ti tal cual eres, mi vida. Eres de lo mejor que me ha pasado. Felices 6 meses, mi amor."
+                ]
+            },
+            {
+                day: 13,
+                icon: "film",
+                label: "Plan casero",
+                category: "Nota corta",
+                special: false,
+                photo: "fotos/dia13.jpg",
+                photoCaption: "Tarde de películas juntos",
+                title: "Tarde de películas en tu casa",
+                paragraphs: [
+                    "De los planes que más disfruto es simplemente ir a tu casa a ver películas contigo. Aunque a veces platiquemos más de lo que vemos la peli, estar acostados o abrazados viendo algo juntos es de mis cosas favoritas.",
+                    "Contigo no hace falta hacer algo súper elaborado para pasarla bien, mi niña."
+                ]
+            },
+            {
+                day: 14,
+                icon: "home",
+                label: "Paz",
+                category: "Lo que siento contigo",
+                special: false,
+                photo: "fotos/dia14.jpg",
+                photoCaption: "Mi lugar seguro",
+                title: "Lo seguro que me siento contigo",
+                paragraphs: [
+                    "Además de que estás bien hermosa, algo que valoro muchísimo de estar contigo es la seguridad y la calma que me das.",
+                    "Contigo puedo bajar la guardia, reírme de cualquier tontería y sentir que estoy en un lugar seguro. Gracias por eso, mor."
+                ]
+            },
+            {
+                day: 15,
+                icon: "gamepad",
+                label: "Juego",
+                category: "Trivia sobre Nosotros",
+                gameType: "trivia",
+                special: false,
+                photo: "fotos/dia15.jpg",
+                photoCaption: "Los mejores recuerdos juntos",
+                title: "La prueba de nosotros, Mor",
+                paragraphs: [
+                    "Qué bueno que te acuerdas de todos nuestros momentos (y que por fin aceptaste quién manda en el billar y en el golf jajaja).",
+                    "Ojalá estés teniendo un muy bonito día, mi amor."
+                ]
+            },
+            {
+                day: 16,
+                icon: "heart",
+                label: "Apoyo",
+                category: "Carta sincera",
+                special: false,
+                photo: "fotos/dia16.jpg",
+                photoCaption: "Siempre apoyándonos",
+                title: "Gracias por estar cuando me siento bajoneado",
+                paragraphs: [
+                    "No todos los días son buenos, y ha habido momentos en los que me he sentido decaído o triste. En esos días, que te acerques, me digas que me amas y me recuerdes que no estoy solo significa muchísimo para mí.",
+                    "Es bien bonito saber que cuento contigo de verdad, no solo para reírnos, sino también cuando el ánimo anda bajo, mi niña."
+                ]
+            },
+            {
+                day: 17,
+                icon: "car",
+                label: "A futuro",
+                category: "Plan pendiente",
+                special: false,
+                photo: "fotos/dia17.jpg",
+                photoCaption: "Por muchos viajes más juntos",
+                title: "Nuestro viaje solos los dos",
+                paragraphs: [
+                    "Uno de los planes que más ganas tengo de hacer contigo es salir de viaje solos tú y yo como pareja.",
+                    "Agarrar carretera, conocer lugares nuevos, parar a tomar fotos donde nos dé la gana y divertirnos sin prisa. Ese viaje lo tenemos pendiente y sé que va a estar increíble, mor."
+                ]
+            },
+            {
+                day: 18,
+                icon: "heartOutline",
+                label: "Nosotros",
+                category: "Reflexión",
+                special: false,
+                photo: "fotos/dia18.jpg",
+                photoCaption: "Nuestra forma de querernos",
+                title: "Nuestra forma de querernos",
+                paragraphs: [
+                    "Me gusta mucho cómo nos entendemos. Cada quien demuestra su cariño a su manera, pero siempre nos hacemos sentir queridos el uno al otro.",
+                    "Ya sea con abrazos, diciéndonos cosas bonitas o molestándonos de juego, se siente bien natural estar contigo, mi amor."
+                ]
+            },
+            {
+                day: 19,
+                icon: "gift",
+                label: "Juego",
+                category: "Rasca y Descubre",
+                gameType: "scratch",
+                special: false,
+                photo: "fotos/dia19.jpg",
+                photoCaption: "Vale oficial para ti",
+                title: "Te ganaste un vale oficial, Mor",
+                paragraphs: [
+                    "Este vale es oficial y lo puedes canjear cuando tú quieras: incluye una ida por unos buenos tacos al pastor y después noche de películas viendo lo que tú escojas.",
+                    "Solo enséñame esta captura cuando quieras hacerlo válido, mi niña."
+                ]
+            },
+            {
+                day: 20,
+                icon: "camera",
+                label: "Fotos",
+                category: "Recuerdo",
+                special: false,
+                photo: "fotos/dia20.jpg",
+                photoCaption: "De mis fotos favoritas",
+                title: "Nuestras fotos juntos",
+                paragraphs: [
+                    "A veces me meto a ver nuestra galería y me da mucho gusto ver todas las fotos que llevamos: esa vez en la playa, de nuestros viajes juntos, saliendo a comer o simplemente pasando el rato.",
+                    "Me gusta que vayamos guardando tantos recuerdos juntos, mor."
+                ]
+            },
+            {
+                day: 21,
+                icon: "sparkle",
+                label: "Tu risa",
+                category: "Nota corta",
+                special: false,
+                photo: "fotos/dia21.jpg",
+                photoCaption: "Esa sonrisa tuya",
+                title: "Lo bien que me haces reír",
+                paragraphs: [
+                    "Me encanta tu personalidad y lo graciosa que eres. Siempre tienes alguna ocurrencia que me saca una carcajada hasta en los días más pesados.",
+                    "Qué suerte tener una novia tan divertida y tan linda como tú, mi amor."
+                ]
+            },
+            {
+                day: 22,
+                icon: "sparkle",
+                label: "Juego",
+                category: "Ordena la Frase",
+                gameType: "phrase",
+                special: false,
+                photo: "fotos/dia22.jpg",
+                photoCaption: "Los detalles chiquitos contigo",
+                title: "Los detalles chiquitos contigo",
+                paragraphs: [
+                    "Al final lo que más me gusta de nosotros son las cosas simples de todos los días: jugar una partida en la noche, ir por unos tacos, cantar en el carro o abrazarnos un rato.",
+                    "Todo eso contigo se volvió mi parte favorita de la semana, mi niña."
+                ]
+            },
+            {
+                day: 23,
+                icon: "snowflake",
+                label: "Víspera",
+                category: "Nota corta",
+                special: false,
+                photo: "fotos/dia23.jpg",
+                photoCaption: "Un abrazo enorme para ti",
+                title: "A un día de Nochebuena",
+                paragraphs: [
+                    "Ya casi llegamos al 24, mor. Ojalá hoy tengas un día tranquilo, bonito y que te sientas muy querida.",
+                    "Mañana se abre la última casilla del calendario, pero hoy solo quería mandarte un abrazo enorme."
+                ]
+            },
+            {
+                day: 24,
+                icon: "tree",
+                label: "Nochebuena",
+                category: "Carta final",
+                special: true,
+                photo: "fotos/dia24.jpg",
+                photoCaption: "Feliz Nochebuena, mi niña",
+                title: "Gracias por todo este año, Mor",
+                paragraphs: [
+                    "Llegamos al 24 de diciembre y quería cerrar este calendario agradeciéndote de corazón por todo el apoyo, el amor y el cariño que me has dado en estos meses que llevamos juntos.",
+                    "Gracias por acompañarme cuando más lo necesité, por hacerme reír tanto y por cada momento bonito que compartimos este año. Conocerte casi a inicios de año y llegar hasta aquí contigo ha sido lo mejor de mi año.",
+                    "No quiero hacer promesas exageradas; simplemente quiero seguir echándole ganas a lo nuestro, apoyándonos, disfrutando cada salida y seguir siendo felices juntos el año que viene.",
+                    "Feliz Nochebuena, mi niña. Te amo muchísimo."
+                ]
+            }
+        ];
+
+        /**
+         * SECCIÓN 6.3: ESTADO Y MEMORIA DEL NAVEGADOR
+         */
+        let currentFilter = 'all';
+        let currentOpenDay = null;
+        let cleanupCurrentGame = null;
+
+        const KEY_OPENED = 'mor_adviento_opened_v4';
+        const KEY_FAVS = 'mor_adviento_favs_v4';
+        const KEY_GAMES = 'mor_adviento_games_v4';
+
+        function getSavedArray(key) {
+            try {
+                const raw = localStorage.getItem(key);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        let openedDays = getSavedArray(KEY_OPENED);
+        let favoriteDays = getSavedArray(KEY_FAVS);
+        let completedGames = getSavedArray(KEY_GAMES);
+
+        /**
+         * SECCIÓN 6.4: VALIDACIÓN DE FECHA REAL DE DICIEMBRE
+         */
+        function isDayUnlocked(dayNumber) {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth(); // Diciembre = 11
+            const day = now.getDate();
+
+            if (year > 2026) return true;
+            if (year === 2026 && month === 11 && day >= dayNumber) return true;
+            return false;
+        }
+
+        function updateHeaderPill() {
+            const pill = document.getElementById('status-pill');
+            if (!pill) return;
+            const now = new Date();
+            if (now.getMonth() === 11) {
+                const maxDay = Math.min(24, now.getDate());
+                pill.textContent = `Diciembre • Día ${maxDay} de 24`;
+            } else {
+                pill.textContent = 'Calendario de Adviento • 24 Días';
+            }
+        }
+
+        function showToast(message, iconName = 'heart') {
+            const box = document.getElementById('toast-box');
+            const msgEl = document.getElementById('toast-msg');
+            const iconEl = document.getElementById('toast-icon');
+            if (!box || !msgEl || !iconEl) return;
+
+            msgEl.textContent = message;
+            iconEl.innerHTML = SVG_ICONS[iconName] || SVG_ICONS.heart;
+
+            box.classList.remove('opacity-0', '-translate-y-4');
+            box.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                box.classList.remove('opacity-100', 'translate-y-0');
+                box.classList.add('opacity-0', '-translate-y-4');
+            }, 3000);
+        }
+
+        /**
+         * SECCIÓN 6.5: RENDERIZADO DE LA CUADRÍCULA DE DÍAS
+         */
+        function renderGrid() {
+            const grid = document.getElementById('calendar-grid');
+            const emptyState = document.getElementById('empty-favorites');
+            const counterOpened = document.getElementById('counter-opened');
+            const counterFavs = document.getElementById('counter-favs');
+
+            if (counterOpened) counterOpened.textContent = `${openedDays.length} de 24 abiertos`;
+            if (counterFavs) counterFavs.textContent = `${favoriteDays.length} favoritos`;
+
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            const items = currentFilter === 'favorites'
+                ? adventDays.filter(item => favoriteDays.includes(item.day))
+                : adventDays;
+
+            if (items.length === 0) {
+                grid.classList.add('hidden');
+                if (emptyState) emptyState.classList.remove('hidden');
+                return;
+            } else {
+                grid.classList.remove('hidden');
+                if (emptyState) emptyState.classList.add('hidden');
+            }
+
+            items.forEach(item => {
+                const unlocked = isDayUnlocked(item.day);
+                const opened = openedDays.includes(item.day);
+                const isFav = favoriteDays.includes(item.day);
+
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = `day-tile relative group rounded-2xl p-3.5 text-left border flex flex-col justify-between min-h-[122px] sm:min-h-[132px] shadow-sm transition-all ${
+                    unlocked
+                        ? opened
+                            ? 'bg-white/95 border-roseBlush-200 hover:border-roseBlush-400 hover:shadow-md'
+                            : item.special
+                                ? 'bg-gradient-to-br from-roseBlush-100 via-white to-champagne-100 border-champagne-300 shadow-md hover:border-champagne-500'
+                                : 'bg-gradient-to-br from-white to-roseBlush-50 border-roseBlush-300 hover:border-roseBlush-500 hover:shadow-md'
+                        : 'bg-white/55 border-roseBlush-200/70 opacity-85 hover:opacity-100'
+                }`;
+
+                const topBadge = unlocked
+                    ? opened
+                        ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-roseBlush-100 text-roseBlush-600">Abierto</span>`
+                        : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${item.special ? 'bg-champagne-500 text-white' : 'bg-roseBlush-500 text-white'}">${item.gameType ? 'Jugar' : 'Nuevo'}</span>`
+                    : `<span class="w-4 h-4 text-roseBlush-400">${SVG_ICONS.lock}</span>`;
+
+                card.innerHTML = `
+                    <div class="w-full flex items-center justify-between">
+                        <span class="font-serif text-2xl sm:text-3xl font-bold ${unlocked ? 'text-roseBlush-900' : 'text-roseBlush-800/50'}">${item.day}</span>
+                        <div class="flex items-center gap-1.5">
+                            ${isFav ? `<span class="w-3.5 h-3.5 text-roseBlush-500">${SVG_ICONS.heart}</span>` : ''}
+                            ${topBadge}
+                        </div>
+                    </div>
+
+                    <div class="mt-3 flex items-center justify-between">
+                        <div>
+                            <p class="text-[11px] font-semibold ${unlocked ? 'text-roseBlush-800' : 'text-roseBlush-800/50'} line-clamp-1">${item.label}</p>
+                            <p class="text-[10px] text-roseBlush-800/60 mt-0.5">${item.day} de dic</p>
+                        </div>
+                        <span class="w-5 h-5 ${unlocked ? (item.special ? 'text-champagne-600' : 'text-roseBlush-500') : 'text-roseBlush-300'} transition-transform group-hover:scale-110">
+                            ${SVG_ICONS[item.icon] || SVG_ICONS.heart}
+                        </span>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => handleDayClick(item));
+                grid.appendChild(card);
+            });
+        }
+
+        function handleDayClick(item) {
+            if (!isDayUnlocked(item.day)) {
+                const lockedModal = document.getElementById('modal-locked');
+                const lockedMsg = document.getElementById('locked-message');
+                if (lockedMsg) {
+                    lockedMsg.textContent = `Aún no llegamos al ${item.day} de diciembre, Mor. Ten paciencia, mi amor.`;
+                }
+                if (lockedModal) {
+                    lockedModal.classList.remove('hidden');
+                    lockedModal.classList.add('flex');
+                }
+                return;
+            }
+            openDayModal(item);
+        }
+
+        /**
+         * SECCIÓN 6.6: CONTROL DEL MODAL DE CARTA, FOTOS Y MINIJUEGOS
+         */
+        function openDayModal(item) {
+            currentOpenDay = item.day;
+            if (typeof cleanupCurrentGame === 'function') {
+                cleanupCurrentGame();
+                cleanupCurrentGame = null;
+            }
+
+            if (!openedDays.includes(item.day)) {
+                openedDays.push(item.day);
+                try { localStorage.setItem(KEY_OPENED, JSON.stringify(openedDays)); } catch (e) {}
+                renderGrid();
+            }
+
+            const modal = document.getElementById('modal-day');
+            const iconBox = document.getElementById('modal-icon-box');
+            const dateTag = document.getElementById('modal-date-tag');
+            const subTag = document.getElementById('modal-subtitle-tag');
+            const heading = document.getElementById('modal-heading');
+            const paragraphsBox = document.getElementById('modal-paragraphs');
+            const gameArea = document.getElementById('modal-game-area');
+            const letterArea = document.getElementById('modal-letter-area');
+            const photoFrame = document.getElementById('modal-photo-frame');
+            const photoCard = document.getElementById('modal-photo-card');
+            const photoImg = document.getElementById('modal-photo-img');
+
+            if (iconBox) iconBox.innerHTML = `<span class="w-4 h-4">${SVG_ICONS[item.icon] || SVG_ICONS.heart}</span>`;
+            if (dateTag) dateTag.textContent = `${item.day} de Diciembre`;
+            if (subTag) subTag.textContent = item.category || 'Detalle del día';
+            if (heading) heading.textContent = item.title;
+
+            // Configurar marco Polaroid adaptable (horizontal o vertical) sin hacerse enorme
+            if (photoFrame && photoImg) {
+                if (item.photo) {
+                    photoImg.onload = function() {
+                        if (photoCard) {
+                            const isHorizontal = this.naturalWidth > this.naturalHeight;
+                            if (isHorizontal) {
+                                photoCard.classList.remove('max-w-[240px]');
+                                photoCard.classList.add('max-w-[330px]');
+                                photoImg.classList.remove('max-h-[280px]');
+                                photoImg.classList.add('max-h-[230px]');
+                            } else {
+                                photoCard.classList.remove('max-w-[330px]');
+                                photoCard.classList.add('max-w-[240px]');
+                                photoImg.classList.remove('max-h-[230px]');
+                                photoImg.classList.add('max-h-[280px]');
+                            }
+                        }
+                    };
+                    photoImg.src = item.photo;
+                    photoFrame.classList.remove('hidden');
+                } else {
+                    photoFrame.classList.add('hidden');
+                    photoImg.src = '';
+                }
+            }
+
+            if (paragraphsBox) {
+                paragraphsBox.innerHTML = item.paragraphs
+                    .map(p => `<p>${p}</p>`)
+                    .join('');
+            }
+
+            updateModalFavButton(item.day);
+
+            const alreadyWon = completedGames.includes(item.day);
+            if (item.gameType && !alreadyWon) {
+                if (gameArea) {
+                    gameArea.classList.remove('hidden');
+                    gameArea.innerHTML = '';
+                }
+                if (letterArea) letterArea.classList.add('hidden');
+                initMiniGame(item, gameArea, () => {
+                    if (!completedGames.includes(item.day)) {
+                        completedGames.push(item.day);
+                        try { localStorage.setItem(KEY_GAMES, JSON.stringify(completedGames)); } catch (e) {}
+                    }
+                    if (gameArea) gameArea.classList.add('hidden');
+                    if (letterArea) letterArea.classList.remove('hidden');
+                    showToast('Nota desbloqueada, mi amor', 'heart');
+                });
+            } else {
+                if (gameArea) {
+                    gameArea.classList.add('hidden');
+                    gameArea.innerHTML = '';
+                }
+                if (letterArea) letterArea.classList.remove('hidden');
+            }
+
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function closeDayModal() {
+            if (typeof cleanupCurrentGame === 'function') {
+                cleanupCurrentGame();
+                cleanupCurrentGame = null;
+            }
+            const modal = document.getElementById('modal-day');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            currentOpenDay = null;
+        }
+
+        function updateModalFavButton(dayNumber) {
+            const btn = document.getElementById('btn-modal-fav');
+            const svgWrap = document.getElementById('modal-fav-svg');
+            if (!btn || !svgWrap) return;
+
+            const isFav = favoriteDays.includes(dayNumber);
+            svgWrap.innerHTML = isFav ? SVG_ICONS.heart : SVG_ICONS.heartOutline;
+            if (isFav) {
+                btn.classList.add('text-roseBlush-500', 'bg-roseBlush-50', 'border-roseBlush-300');
+                btn.classList.remove('text-roseBlush-400', 'bg-white');
+            } else {
+                btn.classList.remove('text-roseBlush-500', 'bg-roseBlush-50', 'border-roseBlush-300');
+                btn.classList.add('text-roseBlush-400', 'bg-white');
+            }
+        }
+
+        /**
+         * SECCIÓN 6.7: MOTOR DE LOS 6 MINIJUEGOS TÁCTILES
+         */
+        function initMiniGame(item, container, onWin) {
+            if (!container) return;
+
+            const addSurrenderFooter = (wrapper) => {
+                const footer = document.createElement('div');
+                footer.className = 'mt-4 pt-3 border-t border-roseBlush-200/70 text-center';
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'text-[11px] font-medium text-roseBlush-800/60 hover:text-roseBlush-600 underline underline-offset-2 transition-colors';
+                btn.textContent = 'Me rindo, quiero ver el mensaje';
+                btn.addEventListener('click', onWin);
+                footer.appendChild(btn);
+                wrapper.appendChild(footer);
+            };
+
+            // JUEGO 1 (DÍA 3): MEMORAMA DE NUESTRA HISTORIA
+            if (item.gameType === 'memory') {
+                const pairs = [
+                    { id: 'waves', label: 'Balneario' },
+                    { id: 'utensils', label: 'Tacos' },
+                    { id: 'billiard', label: 'Billar' },
+                    { id: 'shell', label: 'Conchitas' },
+                    { id: 'eye', label: 'Tus ojos' },
+                    { id: 'heart', label: 'Nosotros' }
+                ];
+                const deck = [...pairs, ...pairs]
+                    .map((card, i) => ({ ...card, uid: i, sort: Math.random() }))
+                    .sort((a, b) => a.sort - b.sort);
+
+                let flipped = [];
+                let matched = 0;
+                let lockBoard = false;
+
+                const wrap = document.createElement('div');
+                wrap.className = 'bg-roseBlush-50/90 border border-roseBlush-200 rounded-2xl p-4';
+                wrap.innerHTML = `<p class="text-xs text-roseBlush-800/80 text-center mb-3 font-medium">Encuentra los 6 pares de nuestra historia para leer la nota</p>`;
+
+                const grid = document.createElement('div');
+                grid.className = 'grid grid-cols-3 gap-2.5';
+
+                deck.forEach(card => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'h-16 rounded-xl bg-white border-2 border-roseBlush-200 flex flex-col items-center justify-center gap-1 shadow-sm transition-all active:scale-95';
+                    btn.innerHTML = `<span class="w-4 h-4 text-roseBlush-300">${SVG_ICONS.sparkle}</span>`;
+
+                    btn.addEventListener('click', () => {
+                        if (lockBoard || btn.dataset.matched === '1' || flipped.some(f => f.uid === card.uid)) return;
+
+                        btn.classList.add('border-roseBlush-500', 'bg-roseBlush-100/60');
+                        btn.innerHTML = `
+                            <span class="w-5 h-5 text-roseBlush-500">${SVG_ICONS[card.id]}</span>
+                            <span class="text-[10px] font-semibold text-roseBlush-900">${card.label}</span>
+                        `;
+                        flipped.push({ ...card, el: btn });
+
+                        if (flipped.length === 2) {
+                            lockBoard = true;
+                            const [first, second] = flipped;
+                            if (first.id === second.id) {
+                                first.el.dataset.matched = '1';
+                                second.el.dataset.matched = '1';
+                                first.el.classList.replace('border-roseBlush-500', 'border-champagne-500');
+                                second.el.classList.replace('border-roseBlush-500', 'border-champagne-500');
+                                matched++;
+                                flipped = [];
+                                lockBoard = false;
+                                if (matched === pairs.length) {
+                                    setTimeout(onWin, 450);
+                                }
+                            } else {
+                                setTimeout(() => {
+                                    [first.el, second.el].forEach(el => {
+                                        el.classList.remove('border-roseBlush-500', 'bg-roseBlush-100/60');
+                                        el.innerHTML = `<span class="w-4 h-4 text-roseBlush-300">${SVG_ICONS.sparkle}</span>`;
+                                    });
+                                    flipped = [];
+                                    lockBoard = false;
+                                }, 650);
+                            }
+                        }
+                    });
+                    grid.appendChild(btn);
+                });
+
+                wrap.appendChild(grid);
+                addSurrenderFooter(wrap);
+                container.appendChild(wrap);
+            }
+
+            // JUEGO 2 (DÍA 7): SOPA DE LETRAS 10x10 SIN PALABRAS AL REVÉS
+            if (item.gameType === 'wordsearch') {
+                const matrix = [
+                    ['C','P','L','A','Y','A','K','M','N','R'],
+                    ['O','X','A','Z','W','Q','L','O','P','T'],
+                    ['N','V','B','S','E','D','F','R','G','H'],
+                    ['C','B','I','L','L','A','R','J','K','L'],
+                    ['H','M','N','B','V','O','C','X','Z','Q'],
+                    ['A','W','E','R','T','Y','R','U','I','P'],
+                    ['S','J','U','L','I','A','N','A','S','D'],
+                    ['F','G','H','J','K','L','Z','X','C','V'],
+                    ['B','N','M','O','J','O','S','Q','W','E'],
+                    ['R','T','Y','U','I','O','P','A','S','D']
+                ];
+
+                const targetWords = ['CONCHAS', 'PLAYA', 'PASTOR', 'BILLAR', 'JULIAN', 'OJOS', 'MOR'];
+                const foundWords = new Set();
+                let selectedCoords = [];
+
+                const wrap = document.createElement('div');
+                wrap.className = 'bg-roseBlush-50/90 border border-roseBlush-200 rounded-2xl p-3.5';
+                wrap.innerHTML = `<p class="text-xs text-roseBlush-800/80 text-center mb-2.5 font-medium">Toca cada letra en orden para formar las 7 palabras</p>`;
+
+                const chipsBox = document.createElement('div');
+                chipsBox.className = 'flex flex-wrap justify-center gap-1.5 mb-3';
+
+                const renderChips = () => {
+                    chipsBox.innerHTML = targetWords.map(w => `
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide border ${
+                            foundWords.has(w)
+                                ? 'bg-champagne-500 text-white border-champagne-500 line-through'
+                                : 'bg-white text-roseBlush-800 border-roseBlush-200'
+                        }">${w}</span>
+                    `).join('');
+                };
+                renderChips();
+                wrap.appendChild(chipsBox);
+
+                const grid = document.createElement('div');
+                grid.className = 'grid grid-cols-10 gap-1 max-w-[330px] mx-auto select-none';
+                const cellButtons = [];
+
+                matrix.forEach((row, r) => {
+                    cellButtons[r] = [];
+                    row.forEach((letter, c) => {
+                        const cell = document.createElement('button');
+                        cell.type = 'button';
+                        cell.textContent = letter;
+                        cell.className = 'aspect-square rounded-md bg-white border border-roseBlush-200 text-xs font-bold text-roseBlush-900 flex items-center justify-center transition-colors';
+
+                        cell.addEventListener('click', () => {
+                            const existingIdx = selectedCoords.findIndex(pt => pt.r === r && pt.c === c);
+                            if (existingIdx !== -1) {
+                                selectedCoords.splice(existingIdx, 1);
+                                if (cell.dataset.found !== '1') {
+                                    cell.classList.remove('bg-roseBlush-500', 'text-white', 'border-roseBlush-500');
+                                    cell.classList.add('bg-white', 'text-roseBlush-900');
+                                }
+                                return;
+                            }
+
+                            selectedCoords.push({ r, c, letter });
+                            if (cell.dataset.found !== '1') {
+                                cell.classList.remove('bg-white', 'text-roseBlush-900');
+                                cell.classList.add('bg-roseBlush-500', 'text-white', 'border-roseBlush-500');
+                            }
+
+                            const formed = selectedCoords.map(pt => pt.letter).join('');
+                            if (targetWords.includes(formed) && !foundWords.has(formed)) {
+                                foundWords.add(formed);
+                                selectedCoords.forEach(pt => {
+                                    const btn = cellButtons[pt.r][pt.c];
+                                    btn.dataset.found = '1';
+                                    btn.classList.remove('bg-roseBlush-500', 'border-roseBlush-500');
+                                    btn.classList.add('bg-champagne-500', 'text-white', 'border-champagne-500');
+                                });
+                                selectedCoords = [];
+                                renderChips();
+                                if (foundWords.size === targetWords.length) {
+                                    setTimeout(onWin, 450);
+                                }
+                            }
+                        });
+
+                        cellButtons[r][c] = cell;
+                        grid.appendChild(cell);
+                    });
+                });
+
+                const clearBtn = document.createElement('button');
+                clearBtn.type = 'button';
+                clearBtn.textContent = 'Limpiar selección actual';
+                clearBtn.className = 'mt-2.5 mx-auto block text-[11px] font-semibold text-roseBlush-600 hover:text-roseBlush-800';
+                clearBtn.addEventListener('click', () => {
+                    selectedCoords.forEach(pt => {
+                        const btn = cellButtons[pt.r][pt.c];
+                        if (btn.dataset.found !== '1') {
+                            btn.classList.remove('bg-roseBlush-500', 'text-white', 'border-roseBlush-500');
+                            btn.classList.add('bg-white', 'text-roseBlush-900');
+                        }
+                    });
+                    selectedCoords = [];
+                });
+
+                wrap.appendChild(grid);
+                wrap.appendChild(clearBtn);
+                addSurrenderFooter(wrap);
+                container.appendChild(wrap);
+            }
+
+            // JUEGO 3 (DÍA 10): ATRAPA LAS 10 CONCHITAS EN LA PLAYA
+            if (item.gameType === 'shells') {
+                let score = 0;
+                const goal = 10;
+
+                const wrap = document.createElement('div');
+                wrap.className = 'bg-roseBlush-50/90 border border-roseBlush-200 rounded-2xl p-4';
+
+                const header = document.createElement('div');
+                header.className = 'flex items-center justify-between mb-2.5';
+                header.innerHTML = `
+                    <span class="text-xs font-medium text-roseBlush-800/80">Toca 10 conchitas del mar</span>
+                    <span id="shell-score" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-champagne-500 text-white">0 / 10</span>
+                `;
+                wrap.appendChild(header);
+
+                const arena = document.createElement('div');
+                arena.className = 'relative w-full h-56 rounded-xl bg-gradient-to-b from-champagne-100/70 to-roseBlush-100/70 border border-roseBlush-200 overflow-hidden';
+                wrap.appendChild(arena);
+
+                const spawnInterval = setInterval(() => {
+                    const target = document.createElement('button');
+                    target.type = 'button';
+                    target.className = 'absolute w-11 h-11 rounded-full bg-white border-2 border-champagne-500 text-champagne-600 shadow-md flex items-center justify-center transition-transform active:scale-90';
+                    target.innerHTML = `<span class="w-5 h-5">${SVG_ICONS.shell}</span>`;
+
+                    const maxX = Math.max(20, arena.clientWidth - 52);
+                    const maxY = Math.max(20, arena.clientHeight - 52);
+                    target.style.left = `${Math.floor(Math.random() * maxX)}px`;
+                    target.style.top = `${Math.floor(Math.random() * maxY)}px`;
+
+                    target.addEventListener('click', () => {
+                        score++;
+                        const badge = document.getElementById('shell-score');
+                        if (badge) badge.textContent = `${score} / ${goal}`;
+                        target.remove();
+                        if (score >= goal) {
+                            clearInterval(spawnInterval);
+                            setTimeout(onWin, 300);
+                        }
+                    });
+
+                    arena.appendChild(target);
+                    setTimeout(() => {
+                        if (target.parentNode) target.remove();
+                    }, 1250);
+                }, 650);
+
+                cleanupCurrentGame = () => clearInterval(spawnInterval);
+                addSurrenderFooter(wrap);
+                container.appendChild(wrap);
+            }
+
+            // JUEGO 4 (DÍA 15): TRIVIA PERSONALIZADA SOBRE NOSOTROS
+            if (item.gameType === 'trivia') {
+                const questions = [
+                    {
+                        q: "¿Qué hicimos en la carretera cuando íbamos rumbo a Julián a hacer un mandado?",
+                        options: [
+                            "Ir parando a cada rato para tomarnos fotos",
+                            "Quedarnos dormidos en el carro",
+                            "Perdernos tres veces seguidas"
+                        ],
+                        correct: 0
+                    },
+                    {
+                        q: "¿Cuál fue la consecuencia de caminar casi toda la playa buscando conchitas?",
+                        options: [
+                            "Encontrar un tesoro pirata",
+                            "Terminar todos quemados del sol jajaja",
+                            "Que se nos ponchara una llanta"
+                        ],
+                        correct: 1
+                    },
+                    {
+                        q: "¿Qué detalle tuyo me encanta aunque lo hagas sin darte cuenta al hablar?",
+                        options: [
+                            "Que hablas súper rápido",
+                            "Tu acentito como yucateco",
+                            "Que cambias de tema cada segundo"
+                        ],
+                        correct: 1
+                    },
+                    {
+                        q: "¿Quién gana más seguido en el billar y el golf?",
+                        options: [
+                            "Tú obvio bb, eres el mejor (Alex)",
+                            "Yo mi amor (Brenda)"
+                        ],
+                        correct: 0
+                    }
+                ];
+
+                let qIndex = 0;
+                const wrap = document.createElement('div');
+                wrap.className = 'bg-roseBlush-50/90 border border-roseBlush-200 rounded-2xl p-4';
+
+                const renderQuestion = () => {
+                    const current = questions[qIndex];
+                    wrap.innerHTML = `
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-roseBlush-600">Pregunta ${qIndex + 1} de ${questions.length}</span>
+                        </div>
+                        <p class="text-sm font-bold text-roseBlush-900 mb-3.5 leading-snug">${current.q}</p>
+                        <div id="trivia-opts" class="space-y-2"></div>
+                    `;
+
+                    const optsBox = wrap.querySelector('#trivia-opts');
+                    current.options.forEach((optText, idx) => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'w-full text-left px-3.5 py-2.5 rounded-xl bg-white border border-roseBlush-200 text-xs sm:text-sm font-medium text-roseBlush-900 hover:border-roseBlush-400 transition-all';
+                        btn.textContent = optText;
+
+                        btn.addEventListener('click', () => {
+                            if (idx === current.correct) {
+                                btn.classList.remove('bg-white', 'border-roseBlush-200');
+                                btn.classList.add('bg-champagne-500', 'text-white', 'border-champagne-500');
+                                setTimeout(() => {
+                                    qIndex++;
+                                    if (qIndex < questions.length) {
+                                        renderQuestion();
+                                    } else {
+                                        onWin();
+                                    }
+                                }, 450);
+                            } else {
+                                btn.classList.add('border-roseBlush-500', 'bg-roseBlush-100');
+                                showToast('Esa no era, mi niña, intenta otra vez', 'smile');
+                            }
+                        });
+                        optsBox.appendChild(btn);
+                    });
+
+                    addSurrenderFooter(wrap);
+                };
+
+                renderQuestion();
+                container.appendChild(wrap);
+            }
+
+            // JUEGO 5 (DÍA 19): RASCA Y DESCUBRE
+            if (item.gameType === 'scratch') {
+                const wrap = document.createElement('div');
+                wrap.className = 'bg-roseBlush-50/90 border border-roseBlush-200 rounded-2xl p-4 text-center';
+                wrap.innerHTML = `<p class="text-xs text-roseBlush-800/80 mb-3 font-medium">Desliza tu dedo sobre la tarjeta dorada para rascar tu sorpresa</p>`;
+
+                const box = document.createElement('div');
+                box.className = 'relative w-full h-36 rounded-2xl overflow-hidden border-2 border-champagne-300 bg-white flex items-center justify-center shadow-inner select-none';
+                box.innerHTML = `
+                    <div class="px-4">
+                        <p class="font-serif text-xl font-bold text-roseBlush-900">Vale por Tacos al Pastor + Pelis</p>
+                        <p class="text-xs text-roseBlush-600 mt-1">Canjeable cuando tú digas, Mor</p>
+                    </div>
+                `;
+
+                const canvas = document.createElement('canvas');
+                canvas.className = 'absolute inset-0 w-full h-full touch-none cursor-pointer';
+                box.appendChild(canvas);
+                wrap.appendChild(box);
+                addSurrenderFooter(wrap);
+                container.appendChild(wrap);
+
+                setTimeout(() => {
+                    const rect = box.getBoundingClientRect();
+                    canvas.width = rect.width || 300;
+                    canvas.height = rect.height || 144;
+                    const ctx = canvas.getContext('2d');
+
+                    const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+                    grad.addColorStop(0, '#EBD7A7');
+                    grad.addColorStop(0.5, '#C9A34E');
+                    grad.addColorStop(1, '#EBD7A7');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.font = 'bold 14px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('RASCA AQUÍ CON TU DEDO', canvas.width / 2, canvas.height / 2 + 5);
+
+                    let strokes = 0;
+                    let isDrawing = false;
+
+                    const scratchAt = (clientX, clientY) => {
+                        const r = canvas.getBoundingClientRect();
+                        const x = clientX - r.left;
+                        const y = clientY - r.top;
+                        ctx.globalCompositeOperation = 'destination-out';
+                        ctx.beginPath();
+                        ctx.arc(x, y, 22, 0, Math.PI * 2);
+                        ctx.fill();
+                        strokes++;
+                        if (strokes > 38) {
+                            onWin();
+                        }
+                    };
+
+                    canvas.addEventListener('pointerdown', (e) => {
+                        isDrawing = true;
+                        scratchAt(e.clientX, e.clientY);
+                    });
+                    canvas.addEventListener('pointermove', (e) => {
+                        if (!isDrawing) return;
+                        scratchAt(e.clientX, e.clientY);
+                    });
+                    window.addEventListener('pointerup', () => { isDrawing = false; });
+                }, 60);
+            }
+
+            // JUEGO 6 (DÍA 22): ORDENA LA FRASE
+            if (item.gameType === 'phrase') {
+                const targetWords = ['Contigo', 'cualquier', 'plan', 'sencillo', 'se', 'vuelve', 'mi', 'favorito'];
+                const shuffled = [...targetWords].sort(() => Math.random() - 0.5);
+                let userOrder = [];
+
+                const wrap = document.createElement('div');
+                wrap.className = 'bg-roseBlush-50/90 border border-roseBlush-200 rounded-2xl p-4';
+                wrap.innerHTML = `<p class="text-xs text-roseBlush-800/80 text-center mb-3 font-medium">Toca las palabras en el orden correcto para armar la frase</p>`;
+
+                const answerSlot = document.createElement('div');
+                answerSlot.className = 'min-h-[54px] p-2.5 rounded-xl bg-white border border-roseBlush-200 flex flex-wrap gap-1.5 mb-3 items-center justify-center';
+
+                const poolSlot = document.createElement('div');
+                poolSlot.className = 'flex flex-wrap gap-2 justify-center';
+
+                const renderPhraseState = () => {
+                    answerSlot.innerHTML = userOrder.length === 0
+                        ? `<span class="text-[11px] text-roseBlush-800/40">Toca las palabras de abajo...</span>`
+                        : userOrder.map(w => `<span class="px-2.5 py-1 rounded-lg bg-roseBlush-500 text-white text-xs font-semibold">${w}</span>`).join('');
+
+                    poolSlot.innerHTML = '';
+                    shuffled.forEach((word, idx) => {
+                        const usedCount = userOrder.filter(u => u === word).length;
+                        const totalCount = shuffled.filter(s => s === word).length;
+                        if (usedCount >= totalCount) return;
+
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.textContent = word;
+                        btn.className = 'px-3 py-1.5 rounded-xl bg-white border border-roseBlush-300 text-xs font-semibold text-roseBlush-900 shadow-sm active:scale-95';
+                        btn.addEventListener('click', () => {
+                            userOrder.push(word);
+                            renderPhraseState();
+                            if (userOrder.length === targetWords.length) {
+                                if (userOrder.join(' ') === targetWords.join(' ')) {
+                                    setTimeout(onWin, 350);
+                                } else {
+                                    showToast('Casi, intenta acomodarlas de nuevo', 'smile');
+                                    setTimeout(() => {
+                                        userOrder = [];
+                                        renderPhraseState();
+                                    }, 500);
+                                }
+                            }
+                        });
+                        poolSlot.appendChild(btn);
+                    });
+                };
+
+                const resetBtn = document.createElement('button');
+                resetBtn.type = 'button';
+                resetBtn.textContent = 'Reiniciar palabras';
+                resetBtn.className = 'mt-3 mx-auto block text-[11px] font-semibold text-roseBlush-600';
+                resetBtn.addEventListener('click', () => {
+                    userOrder = [];
+                    renderPhraseState();
+                });
+
+                wrap.appendChild(answerSlot);
+                wrap.appendChild(poolSlot);
+                wrap.appendChild(resetBtn);
+                addSurrenderFooter(wrap);
+                renderPhraseState();
+                container.appendChild(wrap);
+            }
+        }
+
+        function attachEvents() {
+            const btnClose = document.getElementById('btn-modal-close');
+            if (btnClose) btnClose.addEventListener('click', closeDayModal);
+
+            const modalDay = document.getElementById('modal-day');
+            if (modalDay) {
+                modalDay.addEventListener('click', (e) => {
+                    if (e.target === modalDay) closeDayModal();
+                });
+            }
+
+            const btnLockedClose = document.getElementById('btn-locked-close');
+            const modalLocked = document.getElementById('modal-locked');
+            if (btnLockedClose && modalLocked) {
+                btnLockedClose.addEventListener('click', () => {
+                    modalLocked.classList.add('hidden');
+                    modalLocked.classList.remove('flex');
+                });
+            }
+
+            const btnModalFav = document.getElementById('btn-modal-fav');
+            if (btnModalFav) {
+                btnModalFav.addEventListener('click', () => {
+                    if (!currentOpenDay) return;
+                    const idx = favoriteDays.indexOf(currentOpenDay);
+                    if (idx === -1) {
+                        favoriteDays.push(currentOpenDay);
+                        showToast('Guardada en tus cartas favoritas', 'heart');
+                    } else {
+                        favoriteDays.splice(idx, 1);
+                        showToast('Quitada de favoritos', 'heartOutline');
+                    }
+                    try { localStorage.setItem(KEY_FAVS, JSON.stringify(favoriteDays)); } catch (e) {}
+                    updateModalFavButton(currentOpenDay);
+                    renderGrid();
+                });
+            }
+
+            const btnAll = document.getElementById('btn-filter-all');
+            const btnFav = document.getElementById('btn-filter-fav');
+            if (btnAll && btnFav) {
+                btnAll.addEventListener('click', () => {
+                    currentFilter = 'all';
+                    btnAll.classList.add('bg-roseBlush-500', 'text-white', 'shadow-sm');
+                    btnAll.classList.remove('text-roseBlush-800/75');
+                    btnFav.classList.remove('bg-roseBlush-500', 'text-white', 'shadow-sm');
+                    btnFav.classList.add('text-roseBlush-800/75');
+                    renderGrid();
+                });
+
+                btnFav.addEventListener('click', () => {
+                    currentFilter = 'favorites';
+                    btnFav.classList.add('bg-roseBlush-500', 'text-white', 'shadow-sm');
+                    btnFav.classList.remove('text-roseBlush-800/75');
+                    btnAll.classList.remove('bg-roseBlush-500', 'text-white', 'shadow-sm');
+                    btnAll.classList.add('text-roseBlush-800/75');
+                    renderGrid();
+                });
+            }
+        }
+
+        /**
+         * SECCIÓN 6.8: NIEVE SUAVE Y DESTELLOS DORADOS DE FONDO
+         */
+        function startSnowCanvas() {
+            const canvas = document.getElementById('snow-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            let w = canvas.width = window.innerWidth;
+            let h = canvas.height = window.innerHeight;
+
+            window.addEventListener('resize', () => {
+                w = canvas.width = window.innerWidth;
+                h = canvas.height = window.innerHeight;
+            });
+
+            const flakes = Array.from({ length: 36 }, (_, idx) => ({
+                x: Math.random() * w,
+                y: Math.random() * h,
+                r: Math.random() * 2.4 + 1.2,
+                vy: Math.random() * 0.4 + 0.16,
+                vx: (Math.random() - 0.5) * 0.25,
+                gold: idx % 4 === 0,
+                alpha: Math.random() * 0.45 + 0.2
+            }));
+
+            function loop() {
+                ctx.clearRect(0, 0, w, h);
+                flakes.forEach(f => {
+                    f.y += f.vy;
+                    f.x += f.vx;
+                    if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+                    if (f.x > w) f.x = 0;
+                    if (f.x < 0) f.x = w;
+
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fillStyle = f.gold
+                        ? `rgba(201, 163, 78, ${f.alpha})`
+                        : `rgba(223, 109, 139, ${f.alpha})`;
+                    ctx.fill();
+                });
+                requestAnimationFrame(loop);
+            }
+
+            loop();
+        }
+
+        /**
+         * SECCIÓN 6.9: ARRANQUE INICIAL
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            updateHeaderPill();
+            renderGrid();
+            attachEvents();
+            startSnowCanvas();
+        });
+    </script>
+</body>
+</html>
